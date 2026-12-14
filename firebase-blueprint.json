@@ -1,0 +1,395 @@
+{
+  "entities": {
+    "School": {
+      "title": "School",
+      "description": "Sekolah jenjang SD/MI (Negeri/Swasta) di Kecamatan Asemrowo, Kota Surabaya.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 140
+        },
+        "npsn": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "jenjang": {
+          "type": "string",
+          "enum": ["SD Negeri", "SD Swasta", "MI Negeri", "MI Swasta"]
+        },
+        "jenjangGroup": {
+          "type": "string",
+          "enum": ["SD", "MI"]
+        },
+        "kecamatan": {
+          "type": "string",
+          "enum": ["Asemrowo"]
+        },
+        "kota": {
+          "type": "string",
+          "enum": ["Surabaya"]
+        },
+        "address": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "isActive": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "name", "npsn", "jenjang", "jenjangGroup", "kecamatan", "kota", "address", "isActive", "createdAt", "updatedAt"]
+    },
+    "Subject": {
+      "title": "Subject",
+      "description": "Mata pelajaran SD/MI yang dapat dikelola oleh admin.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "order": {
+          "type": "integer"
+        },
+        "isActive": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "name", "order", "isActive", "createdAt", "updatedAt"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Profil pribadi guru/admin SD/MI Kecamatan Asemrowo (terisolasi PII).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160
+        },
+        "nip": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "role": {
+          "type": "string",
+          "enum": ["guru", "admin"]
+        },
+        "schoolId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "schoolName": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 140
+        },
+        "schoolType": {
+          "type": "string",
+          "enum": ["SD Negeri", "SD Swasta", "MI Negeri", "MI Swasta"]
+        },
+        "jenjangGroup": {
+          "type": "string",
+          "enum": ["SD", "MI"]
+        },
+        "photoUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "name", "email", "nip", "role", "schoolId", "schoolName", "schoolType", "jenjangGroup", "photoUrl", "createdAt", "updatedAt"]
+    },
+    "TeacherSummary": {
+      "title": "TeacherSummary",
+      "description": "Ringkasan non-PII guru SD/MI untuk direktori sekolah dan statistik publik.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "schoolId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "schoolName": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 140
+        },
+        "schoolType": {
+          "type": "string",
+          "enum": ["SD Negeri", "SD Swasta", "MI Negeri", "MI Swasta"]
+        },
+        "jenjangGroup": {
+          "type": "string",
+          "enum": ["SD", "MI"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "name", "schoolId", "schoolName", "schoolType", "jenjangGroup", "createdAt", "updatedAt"]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Penanda akun administrator terpercaya.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "createdAt"]
+    },
+    "Media": {
+      "title": "Media",
+      "description": "Media pembelajaran digital karya guru SD/MI Kecamatan Asemrowo.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 160
+        },
+        "description": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 2000
+        },
+        "mediaCategory": {
+          "type": "string",
+          "enum": [
+            "Media Pembelajaran Interaktif",
+            "Game Edukasi",
+            "Presentasi Digital",
+            "Modul Ajar",
+            "LKPD",
+            "Video Pembelajaran",
+            "Asesmen Digital",
+            "Media 3D dan Augmented Reality",
+            "Poster dan Infografis",
+            "E-Book dan Literasi",
+            "Inovasi Pembelajaran Lainnya"
+          ]
+        },
+        "subjectId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "subjectName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "classes": {
+          "type": "array"
+        },
+        "phases": {
+          "type": "array"
+        },
+        "creationYear": {
+          "type": "integer"
+        },
+        "mediaUrl": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 500
+        },
+        "thumbnailUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "creatorUid": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "creatorName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "schoolId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "schoolName": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 140
+        },
+        "schoolType": {
+          "type": "string",
+          "enum": ["SD Negeri", "SD Swasta", "MI Negeri", "MI Swasta"]
+        },
+        "jenjangGroup": {
+          "type": "string",
+          "enum": ["SD", "MI"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "approved", "rejected"]
+        },
+        "verificationNote": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "verifiedByUid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "viewsCount": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "description",
+        "mediaCategory",
+        "subjectId",
+        "subjectName",
+        "classes",
+        "phases",
+        "creationYear",
+        "mediaUrl",
+        "thumbnailUrl",
+        "creatorUid",
+        "creatorName",
+        "schoolId",
+        "schoolName",
+        "schoolType",
+        "jenjangGroup",
+        "status",
+        "verificationNote",
+        "verifiedByUid",
+        "viewsCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/schools/{schoolId}": {
+      "schema": { "$ref": "#/entities/School" },
+      "description": "Daftar sekolah SD/MI Kecamatan Asemrowo."
+    },
+    "/subjects/{subjectId}": {
+      "schema": { "$ref": "#/entities/Subject" },
+      "description": "Daftar mata pelajaran SD/MI yang dikelola admin."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Data akun pribadi guru dan admin SD/MI (PII terisolasi)."
+    },
+    "/teacher_directory/{userId}": {
+      "schema": { "$ref": "#/entities/TeacherSummary" },
+      "description": "Ringkasan publik non-PII guru SD/MI untuk statistik & atribusi."
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Daftar admin terverifikasi."
+    },
+    "/media/{mediaId}": {
+      "schema": { "$ref": "#/entities/Media" },
+      "description": "Repositori media pembelajaran digital guru SD/MI."
+    }
+  }
+}

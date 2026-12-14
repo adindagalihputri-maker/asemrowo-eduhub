@@ -1,0 +1,386 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Default-Deny Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Hardened Global Primitives
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 2 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isAdmin() {
+      return isVerified() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        request.auth.token.email == 'adindagalih@gmail.com'
+      );
+    }
+
+    // 3. Domain-Specific SD/MI Validation Blueprints
+    function isValidJenjang(jenjang) {
+      return jenjang in ['SD Negeri', 'SD Swasta', 'MI Negeri', 'MI Swasta'];
+    }
+
+    function isValidJenjangGroup(jenjang, jenjangGroup) {
+      return (
+        ((jenjang == 'SD Negeri' || jenjang == 'SD Swasta') && jenjangGroup == 'SD') ||
+        ((jenjang == 'MI Negeri' || jenjang == 'MI Swasta') && jenjangGroup == 'MI')
+      );
+    }
+
+    function isValidMediaCategory(category) {
+      return category in [
+        'Media Pembelajaran Interaktif',
+        'Game Edukasi',
+        'Presentasi Digital',
+        'Modul Ajar',
+        'LKPD',
+        'Video Pembelajaran',
+        'Asesmen Digital',
+        'Media 3D dan Augmented Reality',
+        'Poster dan Infografis',
+        'E-Book dan Literasi',
+        'Inovasi Pembelajaran Lainnya'
+      ];
+    }
+
+    function isValidClassesAndPhases(classes, phases) {
+      return classes is list
+        && classes.size() >= 1
+        && classes.size() <= 6
+        && classes.hasOnly(['I', 'II', 'III', 'IV', 'V', 'VI'])
+        && classes[0] is string
+        && phases is list
+        && phases.size() >= 1
+        && phases.size() <= 3
+        && phases.hasOnly(['Fase A', 'Fase B', 'Fase C'])
+        && phases[0] is string
+        && (('I' in classes || 'II' in classes) == ('Fase A' in phases))
+        && (('III' in classes || 'IV' in classes) == ('Fase B' in phases))
+        && (('V' in classes || 'VI' in classes) == ('Fase C' in phases));
+    }
+
+    function isValidUrl(url) {
+      return url is string && url.size() >= 8 && url.size() <= 500 && url.matches('^https?://.*');
+    }
+
+    function isValidSchool(data, schoolId) {
+      return data.keys().hasAll([
+          'id', 'name', 'npsn', 'jenjang', 'jenjangGroup',
+          'kecamatan', 'kota', 'address', 'isActive', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'name', 'npsn', 'jenjang', 'jenjangGroup',
+          'kecamatan', 'kota', 'address', 'isActive', 'createdAt', 'updatedAt'
+        ])
+        && data.id == schoolId
+        && isValidId(data.id)
+        && data.name is string && data.name.size() >= 3 && data.name.size() <= 140
+        && data.npsn is string && data.npsn.size() <= 20
+        && isValidJenjang(data.jenjang)
+        && isValidJenjangGroup(data.jenjang, data.jenjangGroup)
+        && data.kecamatan == 'Asemrowo'
+        && data.kota == 'Surabaya'
+        && data.address is string && data.address.size() <= 240
+        && data.isActive is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSubject(data, subjectId) {
+      return data.keys().hasAll(['id', 'name', 'order', 'isActive', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'name', 'order', 'isActive', 'createdAt', 'updatedAt'])
+        && data.id == subjectId
+        && isValidId(data.id)
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 120
+        && data.order is int && data.order >= 1 && data.order <= 200
+        && data.isActive is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUser(data, userId) {
+      return data.keys().hasAll([
+          'uid', 'name', 'email', 'nip', 'role', 'schoolId',
+          'schoolName', 'schoolType', 'jenjangGroup', 'photoUrl', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'name', 'email', 'nip', 'role', 'schoolId',
+          'schoolName', 'schoolType', 'jenjangGroup', 'photoUrl', 'createdAt', 'updatedAt'
+        ])
+        && data.uid == userId
+        && isValidId(data.uid)
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 120
+        && data.email is string && data.email.size() >= 5 && data.email.size() <= 160
+        && data.nip is string && data.nip.size() <= 40
+        && data.role in ['guru', 'admin']
+        && isValidId(data.schoolId)
+        && data.schoolName is string && data.schoolName.size() >= 3 && data.schoolName.size() <= 140
+        && isValidJenjang(data.schoolType)
+        && isValidJenjangGroup(data.schoolType, data.jenjangGroup)
+        && data.photoUrl is string && data.photoUrl.size() <= 500
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTeacherSummary(data, userId) {
+      return data.keys().hasAll([
+          'uid', 'name', 'schoolId', 'schoolName', 'schoolType', 'jenjangGroup', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'name', 'schoolId', 'schoolName', 'schoolType', 'jenjangGroup', 'createdAt', 'updatedAt'
+        ])
+        && data.uid == userId
+        && isValidId(data.uid)
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 120
+        && isValidId(data.schoolId)
+        && data.schoolName is string && data.schoolName.size() >= 3 && data.schoolName.size() <= 140
+        && isValidJenjang(data.schoolType)
+        && isValidJenjangGroup(data.schoolType, data.jenjangGroup)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMedia(data, mediaId) {
+      return data.keys().hasAll([
+          'id', 'title', 'description', 'mediaCategory', 'subjectId', 'subjectName',
+          'classes', 'phases', 'creationYear', 'mediaUrl', 'thumbnailUrl',
+          'creatorUid', 'creatorName', 'schoolId', 'schoolName', 'schoolType', 'jenjangGroup',
+          'status', 'verificationNote', 'verifiedByUid', 'viewsCount', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'title', 'description', 'mediaCategory', 'subjectId', 'subjectName',
+          'classes', 'phases', 'creationYear', 'mediaUrl', 'thumbnailUrl',
+          'creatorUid', 'creatorName', 'schoolId', 'schoolName', 'schoolType', 'jenjangGroup',
+          'status', 'verificationNote', 'verifiedByUid', 'viewsCount', 'createdAt', 'updatedAt'
+        ])
+        && data.id == mediaId
+        && isValidId(data.id)
+        && data.title is string && data.title.size() >= 5 && data.title.size() <= 160
+        && data.description is string && data.description.size() >= 10 && data.description.size() <= 2000
+        && isValidMediaCategory(data.mediaCategory)
+        && isValidId(data.subjectId)
+        && data.subjectName is string && data.subjectName.size() >= 2 && data.subjectName.size() <= 120
+        && isValidClassesAndPhases(data.classes, data.phases)
+        && data.creationYear is int && data.creationYear >= 2015 && data.creationYear <= 2030
+        && isValidUrl(data.mediaUrl)
+        && data.thumbnailUrl is string && data.thumbnailUrl.size() <= 500
+        && isValidId(data.creatorUid)
+        && data.creatorName is string && data.creatorName.size() >= 2 && data.creatorName.size() <= 120
+        && isValidId(data.schoolId)
+        && data.schoolName is string && data.schoolName.size() >= 3 && data.schoolName.size() <= 140
+        && isValidJenjang(data.schoolType)
+        && isValidJenjangGroup(data.schoolType, data.jenjangGroup)
+        && data.status in ['pending', 'approved', 'rejected']
+        && data.verificationNote is string && data.verificationNote.size() <= 500
+        && data.verifiedByUid is string && data.verifiedByUid.size() <= 128
+        && data.viewsCount is int && data.viewsCount >= 0
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function schoolMatchesRecord(schoolId, schoolType, jenjangGroup) {
+      let schoolDoc = get(/databases/$(database)/documents/schools/$(schoolId));
+      return exists(/databases/$(database)/documents/schools/$(schoolId))
+        && schoolDoc.data.jenjang == schoolType
+        && schoolDoc.data.jenjangGroup == jenjangGroup;
+    }
+
+    // 4. Connection Health Check (read-only)
+    match /test/connection {
+      allow get: if true;
+    }
+
+    // 5. Schools Catalog (SD/MI Kecamatan Asemrowo)
+    match /schools/{schoolId} {
+      allow get: if isValidId(schoolId);
+      allow list: if true;
+      allow create: if isAdmin()
+        && isValidId(schoolId)
+        && isValidSchool(incoming(), schoolId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(schoolId)
+        && isValidSchool(incoming(), schoolId)
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'npsn', 'jenjang', 'jenjangGroup', 'address', 'isActive', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(schoolId);
+    }
+
+    // 6. Subjects Catalog (Editable by Admin)
+    match /subjects/{subjectId} {
+      allow get: if isValidId(subjectId);
+      allow list: if true;
+      allow create: if isAdmin()
+        && isValidId(subjectId)
+        && isValidSubject(incoming(), subjectId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(subjectId)
+        && isValidSubject(incoming(), subjectId)
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'order', 'isActive', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(subjectId);
+    }
+
+    // 7. Admin Registry
+    match /admins/{adminUid} {
+      allow get: if isAdmin() || isOwner(adminUid);
+      allow list: if isAdmin();
+      allow create, update, delete: if isAdmin() && isValidId(adminUid);
+    }
+
+    // 8. Private User Profiles (PII Isolated)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isVerified()
+        && isValidId(userId)
+        && (isOwner(userId) || isAdmin())
+        && isValidUser(incoming(), userId)
+        && (isAdmin() || incoming().role == 'guru')
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && schoolMatchesRecord(incoming().schoolId, incoming().schoolType, incoming().jenjangGroup)
+        && existsAfter(/databases/$(database)/documents/teacher_directory/$(userId));
+      allow update: if isVerified()
+        && isValidId(userId)
+        && isValidUser(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && schoolMatchesRecord(incoming().schoolId, incoming().schoolType, incoming().jenjangGroup)
+        && existsAfter(/databases/$(database)/documents/teacher_directory/$(userId))
+        && (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'nip', 'role', 'schoolId', 'schoolName', 'schoolType', 'jenjangGroup', 'photoUrl', 'updatedAt'
+          ])) ||
+          (isOwner(userId)
+            && incoming().role == existing().role
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'name', 'nip', 'schoolId', 'schoolName', 'schoolType', 'jenjangGroup', 'photoUrl', 'updatedAt'
+            ]))
+        );
+      allow delete: if isAdmin() && isValidId(userId);
+    }
+
+    // 9. Public Non-PII Teacher Summary Directory
+    match /teacher_directory/{userId} {
+      allow get: if isValidId(userId);
+      allow list: if true;
+      allow create: if isVerified()
+        && isValidId(userId)
+        && (isOwner(userId) || isAdmin())
+        && isValidTeacherSummary(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && schoolMatchesRecord(incoming().schoolId, incoming().schoolType, incoming().jenjangGroup)
+        && existsAfter(/databases/$(database)/documents/users/$(userId));
+      allow update: if isVerified()
+        && isValidId(userId)
+        && (isOwner(userId) || isAdmin())
+        && isValidTeacherSummary(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && schoolMatchesRecord(incoming().schoolId, incoming().schoolType, incoming().jenjangGroup)
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'schoolId', 'schoolName', 'schoolType', 'jenjangGroup', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(userId);
+    }
+
+    // 10. Media Repository
+    match /media/{mediaId} {
+      allow get: if isValidId(mediaId) && (
+        existing().status == 'approved' ||
+        (isSignedIn() && (existing().creatorUid == request.auth.uid || isAdmin()))
+      );
+      allow list: if existing().status == 'approved' ||
+        (isSignedIn() && (existing().creatorUid == request.auth.uid || isAdmin()));
+      allow create: if isVerified()
+        && isValidId(mediaId)
+        && isValidMedia(incoming(), mediaId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && incoming().viewsCount == 0
+        && schoolMatchesRecord(incoming().schoolId, incoming().schoolType, incoming().jenjangGroup)
+        && (
+          (isAdmin() && incoming().status in ['pending', 'approved']) ||
+          (incoming().creatorUid == request.auth.uid
+            && incoming().status == 'pending'
+            && incoming().verifiedByUid == ''
+            && incoming().verificationNote == ''
+            && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+            && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.schoolId == incoming().schoolId)
+        );
+      allow update: if isVerified()
+        && isValidId(mediaId)
+        && isValidMedia(incoming(), mediaId)
+        && incoming().id == existing().id
+        && incoming().creatorUid == existing().creatorUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && schoolMatchesRecord(incoming().schoolId, incoming().schoolType, incoming().jenjangGroup)
+        && (
+          // Action 1: Admin moderation / verification or full edit
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'description', 'mediaCategory', 'subjectId', 'subjectName',
+            'classes', 'phases', 'creationYear', 'mediaUrl', 'thumbnailUrl',
+            'schoolId', 'schoolName', 'schoolType', 'jenjangGroup',
+            'status', 'verificationNote', 'verifiedByUid', 'updatedAt'
+          ])) ||
+          // Action 2: Teacher edits own pending or rejected media (Terminal lock on approved!)
+          (isOwner(existing().creatorUid)
+            && existing().status in ['pending', 'rejected']
+            && incoming().status == 'pending'
+            && incoming().schoolId == existing().schoolId
+            && incoming().schoolName == existing().schoolName
+            && incoming().schoolType == existing().schoolType
+            && incoming().jenjangGroup == existing().jenjangGroup
+            && incoming().verifiedByUid == ''
+            && incoming().verificationNote == ''
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'description', 'mediaCategory', 'subjectId', 'subjectName',
+              'classes', 'phases', 'creationYear', 'mediaUrl', 'thumbnailUrl',
+              'status', 'verificationNote', 'verifiedByUid', 'updatedAt'
+            ]))
+        );
+      allow delete: if isVerified()
+        && isValidId(mediaId)
+        && (isAdmin() || (isOwner(existing().creatorUid) && existing().status in ['pending', 'rejected']));
+    }
+  }
+}

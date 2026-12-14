@@ -1,0 +1,6 @@
+{
+  "name": "ASEMROWO EDUHUB",
+  "description": "Satu Platform, Ribuan Inovasi Pembelajaran. Portal Media Pembelajaran Digital Guru SD/MI Kecamatan Asemrowo, Kota Surabaya.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
